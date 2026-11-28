@@ -1,0 +1,101 @@
+import hashlib
+
+import pytest
+from langchain_core.documents import Document
+
+from askharry.ingest.chunking import RecursiveChunker
+from askharry.ingest.cleaning import TextCleaner
+from askharry.ingest.loaders import loaders
+from askharry.tests.conftest import BOOK_ONE, BOOK_TWO, make_pdf
+
+
+@pytest.fixture(params=loaders.names())
+def loader(request):
+    return loaders.get(request.param)(min_page_chars=20)
+
+
+def test_load_1_one_document_per_non_empty_book_page(loader, fixture_pdf):
+    docs = loader.load(fixture_pdf)
+
+    assert [d.metadata["page"] for d in docs] == [2, 4]
+    assert all(d.page_content.strip() for d in docs)
+    assert loader.dropped_pages == 1
+
+
+def test_load_2_metadata_contract(loader, fixture_pdf):
+    first, second = loader.load(fixture_pdf)
+
+    assert first.metadata == {
+        "source": "fixture.pdf",
+        "book": BOOK_ONE,
+        "book_no": 1,
+        "chapter": "Chapter 1 - The Lamp",
+        "page": 2,
+    }
+    assert (second.metadata["book"], second.metadata["book_no"]) == (BOOK_TWO, 2)
+
+
+def test_load_3_front_matter_is_skipped(loader, fixture_pdf):
+    assert not any("Title page" in d.page_content for d in loader.load(fixture_pdf))
+
+
+def test_load_4_pdf_without_bookmarks(loader, books_dir):
+    path = make_pdf(books_dir / "plain.pdf", ["A plain page with enough words to be kept."])
+
+    (doc,) = loader.load(path)
+
+    assert doc.metadata == {
+        "source": "plain.pdf",
+        "book": "plain",
+        "book_no": 0,
+        "chapter": "",
+        "page": 1,
+    }
+
+
+def test_clean_1_normalises_quotes_whitespace_and_hyphens():
+    raw = "“Hi”   ‘there’… some­\nthing  oth-\ner\n\n\n\nend"
+
+    (doc,) = TextCleaner().clean([Document(page_content=raw)])
+
+    assert doc.page_content == "\"Hi\" 'there'... something other\n\nend"
+
+
+def test_clean_2_metadata_is_unchanged():
+    original = Document(page_content="a   b", metadata={"page": 3})
+
+    (doc,) = TextCleaner().clean([original])
+
+    assert doc.metadata == {"page": 3}
+    assert original.page_content == "a   b"
+
+
+def page_doc(page, words=200):
+    text = " ".join(f"p{page}w{i}" for i in range(words))
+    return Document(page_content=text, metadata={"source": "f.pdf", "page": page})
+
+
+def test_chunk_1_size_limit_and_overlap():
+    chunks = RecursiveChunker(chunk_size=200, chunk_overlap=50).split([page_doc(1)])
+
+    assert len(chunks) > 1
+    assert all(len(c.page_content) <= 200 for c in chunks)
+    for left, right in zip(chunks, chunks[1:]):
+        assert right.page_content.split()[0] in left.page_content.split()
+
+
+def test_chunk_2_metadata_index_and_deterministic_id():
+    chunker = RecursiveChunker(chunk_size=200, chunk_overlap=50)
+    chunks = chunker.split([page_doc(7)])
+
+    assert [c.metadata["chunk_index"] for c in chunks] == list(range(len(chunks)))
+    assert chunks[1].metadata["source"] == "f.pdf"
+    assert chunks[1].metadata["id"] == hashlib.sha1(b"f.pdf|7|1").hexdigest()
+    assert chunker.split([page_doc(7)]) == chunks
+
+
+def test_chunk_3_chunks_never_cross_pages():
+    chunks = RecursiveChunker(chunk_size=200, chunk_overlap=50).split([page_doc(1), page_doc(2)])
+
+    for chunk in chunks:
+        assert all(w.startswith(f"p{chunk.metadata['page']}w") for w in chunk.page_content.split())

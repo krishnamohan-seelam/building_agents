@@ -1,0 +1,100 @@
+"""PDF loaders. Both label pages from the PDF bookmarks and differ only in text extraction."""
+
+import logging
+from pathlib import Path
+
+import pymupdf
+from langchain_core.documents import Document
+
+from askharry.core.registry import Registry
+
+logger = logging.getLogger(__name__)
+loaders: Registry = Registry("loader")
+
+BOOK_PREFIX = "Harry Potter and the"
+
+
+class TocPageLabeler:
+    """Maps a 1-based PDF page to its book and chapter using the bookmarks."""
+
+    def __init__(self, toc: list[list], fallback_title: str) -> None:
+        self._fallback = fallback_title
+        self._has_toc = bool(toc)
+        self._labels: list[tuple[int, str, int, str]] = []  # start page, book, book_no, chapter
+        book, book_no = "", 0
+        for level, title, page, *_ in toc:
+            if level == 1:
+                if title.startswith(BOOK_PREFIX):
+                    book_no += 1
+                    book = title
+                else:
+                    book = ""
+                self._labels.append((page, book, book_no, ""))
+            elif level == 2 and book:
+                self._labels.append((page, book, book_no, title))
+
+    def label(self, page: int) -> dict | None:
+        """Return the page's labels, or None when it is outside every book."""
+        if not self._has_toc:
+            return {"book": self._fallback, "book_no": 0, "chapter": ""}
+        current = None
+        for start, book, book_no, chapter in self._labels:
+            if start > page:
+                break
+            current = {"book": book, "book_no": book_no, "chapter": chapter} if book else None
+        return current
+
+
+class TocPageAssembler:
+    """Turns raw page texts into labelled documents, dropping near-empty pages."""
+
+    def __init__(self, min_page_chars: int) -> None:
+        self.min_page_chars = min_page_chars
+
+    def assemble(self, path: Path, page_texts: list[str]) -> tuple[list[Document], int]:
+        """Return the documents and the number of pages dropped."""
+        with pymupdf.open(path) as pdf:
+            labeler = TocPageLabeler(pdf.get_toc(), fallback_title=path.stem)
+
+        docs, dropped = [], 0
+        for page, text in enumerate(page_texts, start=1):
+            labels = labeler.label(page)
+            if labels is None:
+                continue
+            if len(text.strip()) < max(self.min_page_chars, 1):
+                dropped += 1
+                continue
+            metadata = {"source": path.name, **labels, "page": page}
+            docs.append(Document(page_content=text, metadata=metadata))
+
+        if dropped:
+            logger.warning("%s: dropped %d near-empty pages", path.name, dropped)
+        return docs, dropped
+
+
+@loaders.register("pymupdf")
+class PyMuPdfTocLoader:
+    def __init__(self, min_page_chars: int = 20) -> None:
+        self._assembler = TocPageAssembler(min_page_chars)
+        self.dropped_pages = 0
+
+    def load(self, path: Path) -> list[Document]:
+        from langchain_community.document_loaders import PyMuPDFLoader
+
+        texts = [d.page_content for d in PyMuPDFLoader(str(path), mode="page").load()]
+        docs, self.dropped_pages = self._assembler.assemble(Path(path), texts)
+        return docs
+
+
+@loaders.register("pymupdf4llm")
+class PyMuPdf4LlmLoader:
+    def __init__(self, min_page_chars: int = 20) -> None:
+        self._assembler = TocPageAssembler(min_page_chars)
+        self.dropped_pages = 0
+
+    def load(self, path: Path) -> list[Document]:
+        import pymupdf4llm
+
+        texts = [c["text"] for c in pymupdf4llm.to_markdown(str(path), page_chunks=True)]
+        docs, self.dropped_pages = self._assembler.assemble(Path(path), texts)
+        return docs

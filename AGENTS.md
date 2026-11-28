@@ -14,6 +14,8 @@ Keep this file short and current: if an agent gets something wrong twice, add a 
   `pyproject.toml` still says 3.10.
 - Secrets live in `.env` (git-ignored). Never print, log or commit a key.
 
+For work in `askharry/` (a separate RAG project), read `askharry/AGENTS.md` first.
+
 ## Commands
 
 ```bash

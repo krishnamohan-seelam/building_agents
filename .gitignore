@@ -125,6 +125,8 @@ dist-ssr
 
 
 DOCS/
+# askharry docs are the project record, so keep them in git
+!askharry/docs/
 .agents
 .langgraph_api
 

@@ -1,0 +1,14 @@
+langchain-core
+langchain-openai
+langchain-chroma
+langchain-community
+langchain-text-splitters
+langgraph
+pymupdf
+pymupdf4llm
+pydantic
+pyyaml
+python-dotenv
+rich
+truststore
+pytest

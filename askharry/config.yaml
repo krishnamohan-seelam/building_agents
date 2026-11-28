@@ -1,0 +1,27 @@
+paths:
+  books_dir: askharry/data/books        # every *.pdf here is ingested
+  chroma_dir: askharry/data/chroma
+ingest:
+  loader: pymupdf                       # or pymupdf4llm
+  min_page_chars: 20                    # pages shorter than this are dropped
+  chunk_size: 1000                      # characters
+  chunk_overlap: 200
+  batch_size: 200                       # chunks per embedding request
+vectorstore:
+  collection: harry_potter
+embeddings:
+  provider: openai
+  model: text-embedding-3-small
+llm:
+  provider: openai
+  model: gpt-4o-mini
+  temperature: 0
+retrieval:
+  top_k: 20
+  search: similarity                    # or mmr
+prompts:
+  system: |
+    You answer questions about the Harry Potter novels using ONLY the context.
+    If the context does not contain the answer, say you don't know.
+    Each context passage starts with its source label in square brackets.
+    Cite a source by copying that label exactly as it appears. Never write a label of your own.
