@@ -39,6 +39,21 @@ def test_load_3_front_matter_is_skipped(loader, fixture_pdf):
     assert not any("Title page" in d.page_content for d in loader.load(fixture_pdf))
 
 
+def test_load_4_bookmarks_without_any_book(loader, books_dir):
+    pages = ["A first invented page with enough words to be kept."]
+    path = make_pdf(books_dir / "other.pdf", pages, [[1, "Chapter 1", 1]])
+
+    (doc,) = loader.load(path)
+
+    assert doc.metadata == {
+        "source": "other.pdf",
+        "book": "other",
+        "book_no": 0,
+        "chapter": "",
+        "page": 1,
+    }
+
+
 def test_load_4_pdf_without_bookmarks(loader, books_dir):
     path = make_pdf(books_dir / "plain.pdf", ["A plain page with enough words to be kept."])
 
@@ -54,11 +69,19 @@ def test_load_4_pdf_without_bookmarks(loader, books_dir):
 
 
 def test_clean_1_normalises_quotes_whitespace_and_hyphens():
-    raw = "“Hi”   ‘there’… some­\nthing  oth-\ner\n\n\n\nend"
+    raw = "“Hi”   ‘there’… some\u00ad\nthing  oth\u00ad\ner\n\n\n\nend"
 
     (doc,) = TextCleaner().clean([Document(page_content=raw)])
 
     assert doc.page_content == "\"Hi\" 'there'... something other\n\nend"
+
+
+def test_clean_1_line_break_keeps_ordinary_hyphen_and_drops_soft_hyphen():
+    raw = "a black-\nhaired boy, twenty- \n four, some\u00ad\nthing"
+
+    (doc,) = TextCleaner().clean([Document(page_content=raw)])
+
+    assert doc.page_content == "a black-haired boy, twenty-four, something"
 
 
 def test_clean_2_metadata_is_unchanged():

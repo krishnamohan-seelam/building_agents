@@ -9,7 +9,7 @@ from dotenv import load_dotenv
 from askharry.core.certificates import use_system_certificates
 from askharry.core.config import DEFAULT_CONFIG, load_config
 from askharry.ingest.container import build_pipeline
-from askharry.ingest.pipeline import NoBooksError
+from askharry.ingest.pipeline import EmptyBookError, NoBooksError
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -22,7 +22,7 @@ def main(argv: list[str] | None = None) -> int:
     started = time.perf_counter()
     try:
         report = build_pipeline(load_config(args.config)).run(rebuild=args.rebuild)
-    except NoBooksError as error:
+    except (NoBooksError, EmptyBookError) as error:
         print(error)
         return 1
 

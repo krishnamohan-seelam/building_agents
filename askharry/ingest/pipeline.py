@@ -12,6 +12,10 @@ class NoBooksError(Exception):
     pass
 
 
+class EmptyBookError(Exception):
+    pass
+
+
 @dataclass
 class IngestReport:
     pages_loaded: int = 0
@@ -60,7 +64,13 @@ class IngestPipeline:
             pages = self.loader.load(book)
             report.pages_loaded += len(pages)
             report.pages_dropped += self.loader.dropped_pages
-            chunks.extend(self.chunker.split(self.cleaner.clean(pages)))
+            book_chunks = self.chunker.split(self.cleaner.clean(pages))
+            if not book_chunks:  # stop here, while the old index is still intact
+                raise EmptyBookError(
+                    f"No text to index in {book.name} (is it a scanned PDF?). "
+                    "The index was not changed."
+                )
+            chunks.extend(book_chunks)
 
         # No manifest until the write succeeds, so an interrupted run is redone.
         self.manifest_path.unlink(missing_ok=True)

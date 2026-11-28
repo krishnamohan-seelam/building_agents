@@ -47,17 +47,20 @@ prompts:
   | --- | --- | --- |
   | `source` | str | `harrypotter_collection.pdf` |
   | `book` | str | `Harry Potter and the Sorcerer's Stone` |
-  | `book_no` | int 1–7 | `1` |
+  | `book_no` | int: the book's position within its PDF, from 1; 0 under S2.4 | `1` |
   | `chapter` | str | `Chapter 4 - The Keeper of the Keys` |
   | `page` | int, 1-based PDF page | `51` |
   [T-load-2, parametrised over all loaders]
-- S2.3 Pages before the first level-1 bookmark that is not a book (title page, contents) are skipped.
-  A bookmark counts as a book when its title starts with "Harry Potter and the". [T-load-3]
-- S2.4 A PDF without bookmarks still loads: `book` = file stem, `book_no` = 0, `chapter` = "". [T-load-4]
+- S2.3 A bookmark counts as a book when it is level 1 and its title starts with "Harry Potter and the".
+  In a PDF with at least one such bookmark, pages outside every book are skipped: those before the first book
+  (title page, contents) and those under any other level-1 bookmark. [T-load-3]
+- S2.4 A PDF with no bookmarks, or none that counts as a book, still loads every page of at least
+  `min_page_chars`: `book` = file stem, `book_no` = 0, `chapter` = "". [T-load-4]
 
 ## S3. Cleaning
-- S3.1 `“ ” ‘ ’ …` become `" " ' ' ...`; runs of whitespace collapse; soft-hyphen line breaks are
-  re-joined (`some-\nthing` → `something`). [T-clean-1]
+- S3.1 `“ ” ‘ ’ …` become `" " ' ' ...`; runs of whitespace collapse. A line break after a hyphen is removed
+  when a lowercase letter follows. A soft hyphen (U+00AD) is removed with it (`some<U+00AD>\nthing` →
+  `something`); an ordinary hyphen is kept (`black-\nhaired` → `black-haired`). [T-clean-1]
 - S3.2 Cleaning never changes metadata. [T-clean-2]
 
 ## S4. Chunking
@@ -72,6 +75,8 @@ prompts:
 - S5.3 `--rebuild` clears the collection first. [T-store-3]
 - S5.4 Changed inputs (PDFs, ingest settings other than `batch_size`, collection, embedding model) re-index
   from an empty collection, leaving no stale chunks.
+- S5.5 If any PDF yields no chunks, ingest stops with an error that names it, and leaves the collection and
+  manifest unchanged. [T-store-5]
 
 ## S6. Query workflow
 - S6.1 State:
@@ -83,6 +88,7 @@ prompts:
   ```
 - S6.2 The graph's edges are exactly `START→retrieve→generate→END`. [T-graph-1]
 - S6.3 `retrieve` calls `Retriever.retrieve(question)` once and returns `{"context": docs}` (at most `top_k`). [T-graph-2]
+  With `search: mmr`, the `top_k` documents are chosen from `4 × top_k` candidates. [T-ret-1]
 - S6.4 `generate` passes the question and the retrieved documents to the generator and returns
   `{"answer": str}`. The generator formats each document as `[book, ch. N, p. X]\n<text>`. A chapter without a
   number (such as the Epilogue) appears by name, and an empty chapter is left out. [T-graph-3]
@@ -91,7 +97,8 @@ prompts:
 
 ## S7. CLI
 - S7.1 `python -m askharry.ingest [--config PATH] [--rebuild]` prints pages loaded, pages dropped,
-  chunks written and time taken, and exits 0. Exits 1 with a clear message if `books_dir` contains no PDFs. [T-cli-1]
+  chunks written and time taken, and exits 0. Exits 1 with a clear message if `books_dir` contains no PDFs,
+  or in the case in S5.5. [T-cli-1]
 - S7.2 `python -m askharry.chat` opens the `chat_cli` REPL; `--question "..."` answers once and exits. [T-cli-2]
 - S7.3 Chat exits 1 with "run `python -m askharry.ingest` first" if the collection is missing or empty. [T-cli-3]
 

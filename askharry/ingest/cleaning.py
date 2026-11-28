@@ -7,7 +7,8 @@ from langchain_core.documents import Document
 _PUNCTUATION = str.maketrans(
     {"“": '"', "”": '"', "‘": "'", "’": "'", "…": "..."}
 )
-_HYPHEN_BREAK = re.compile(r"(?<=\w)[-­][ \t]*\n[ \t]*(?=[a-z])")
+# Group 1 is the hyphen: an ordinary one belongs to the word ("black-haired"), so it stays.
+_HYPHEN_BREAK = re.compile(r"(?<=\w)([-\u00ad])[ \t]*\n[ \t]*(?=[a-z])")
 
 
 def _collapse(match: re.Match) -> str:
@@ -23,5 +24,5 @@ class TextCleaner:
         ]
 
     def _clean_text(self, text: str) -> str:
-        text = _HYPHEN_BREAK.sub("", text.translate(_PUNCTUATION)).replace("­", "")
+        text = _HYPHEN_BREAK.sub(r"\1", text.translate(_PUNCTUATION)).replace("\u00ad", "")
         return re.sub(r"\s+", _collapse, text).strip()

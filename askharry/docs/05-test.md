@@ -95,3 +95,25 @@ per question (roughly 4,300 to 4,800 tokens, estimated at 4 characters per token
 
 Caveat: `top_k: 20` was chosen by looking at one of these four questions, so this score does not show how well
 it works on other questions. A larger question set is needed for that.
+
+## Code review fixes (2026-11-28, no API calls)
+
+The new tests failed before the code changes and pass after them.
+
+```text
+$ python -m pytest askharry/tests chat_cli/tests -q
+57 passed in 10.02s
+```
+
+Local dry run on the real PDF (`pymupdf` loader, shipped settings): 3,601 pages loaded, 16 dropped,
+9,077 chunks (all ids unique), book numbers 1 to 7. All 277 line-break hyphens were kept.
+The live index and S8 results above come from before this change.
+
+MMR on a temporary Chroma store with 200 fake passages and fake embeddings:
+
+| `top_k` | MMR returned | Shared with similarity search |
+| --- | --- | --- |
+| 20 | 20 | 12 |
+| 30 | 30 | 22 |
+
+This shows that MMR now makes its own selection. It says nothing about answer quality.

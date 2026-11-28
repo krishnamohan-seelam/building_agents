@@ -19,7 +19,9 @@ class TocPageLabeler:
 
     def __init__(self, toc: list[list], fallback_title: str) -> None:
         self._fallback = fallback_title
-        self._has_toc = bool(toc)
+        self._has_books = any(
+            level == 1 and title.startswith(BOOK_PREFIX) for level, title, *_ in toc
+        )
         self._labels: list[tuple[int, str, int, str]] = []  # start page, book, book_no, chapter
         book, book_no = "", 0
         for level, title, page, *_ in toc:
@@ -35,7 +37,7 @@ class TocPageLabeler:
 
     def label(self, page: int) -> dict | None:
         """Return the page's labels, or None when it is outside every book."""
-        if not self._has_toc:
+        if not self._has_books:  # no bookmarks, or none that names a book
             return {"book": self._fallback, "book_no": 0, "chapter": ""}
         current = None
         for start, book, book_no, chapter in self._labels:

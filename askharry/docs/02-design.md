@@ -11,7 +11,7 @@ Opening the PDF before drawing any boxes changed the design:
 | One 3,623-page PDF (`harrypotter_collection.pdf`) holds **all seven books** ("The Complete Collection") | per-book files cannot tell us which book a page belongs to, so we need a different source for that |
 | The PDF has **bookmarks**: level 1 = book (7), level 2 = chapter (~200), each with a start page | a `TocPageLabeler` maps every page to `book` + `chapter`, which gives us citations for free |
 | 19 pages have no text (cover, images, ornaments) | the loader drops empty pages and logs how many it dropped |
-| Front matter (title page, Pottermore ad, contents) comes before page 7 | pages outside any book bookmark are skipped |
+| Front matter (title page, Pottermore ad, contents) comes before page 7 | pages outside any book bookmark are skipped (a PDF with no book bookmark is loaded whole, under its file name) |
 | Curly quotes and ellipses throughout | `TextCleaner` normalises them to ASCII so that quotes in questions match the text |
 | No repeated running headers or footers | no header stripping step is needed |
 
@@ -175,3 +175,5 @@ If nothing has changed, it exits without making any API calls; `--rebuild` force
 Chunk ids are deterministic (`sha1(source|page|chunk_index)`). When any input has changed, ingest clears the
 collection before writing, so chunks from an older run (for example, with another `chunk_size`) cannot linger.
 The manifest is written only after a successful write, so an interrupted run starts again from the beginning.
+If any PDF yields no chunks, ingest stops before it touches the collection or the manifest.
+The manifest does not track code changes: after a change to loading, cleaning or chunking code, use `--rebuild`.

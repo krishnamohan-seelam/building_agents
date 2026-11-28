@@ -42,8 +42,23 @@ A running record of decisions and progress. Newest entries go at the bottom.
 
 - Drafted the evaluation set in [06-question-set.md](06-question-set.md); answers checked by local text search.
 
+## 2026-11-28: Fixes from the code review
+
+- Hyphens: the cleaner removed ordinary hyphens at line breaks. The real PDF has 277 such breaks and no soft
+  hyphens, so words like "black-haired" were being joined. Ordinary hyphens are now kept. A word split only for
+  layout would keep its hyphen too; we chose this over guessing from a dictionary.
+- Empty index: a PDF whose bookmarks named no book lost every page, and ingest then cleared the index.
+  Such a PDF now loads like one without bookmarks. Any PDF with no chunks stops ingest before the index changes.
+  This also blocks the other PDFs until that file is removed.
+- MMR: `fetch_k` stayed at its default of 20, equal to `top_k`. It is now `4 × top_k`, with no new config key.
+  The earlier "MMR did not help" runs used 20 candidates.
+- `book_no` is now defined as the position within its PDF (spec only). Nothing uses it outside the loader,
+  and numbering across files would need a title list or reliance on file order.
+
 ## Open items
 
+- The saved index predates the hyphen fix. A normal ingest skips it, so it needs `--rebuild` (a paid API call).
+- MMR has not been rerun against the live questions since the `fetch_k` change.
 - Review the draft question set, then evaluate chunk size and `top_k` with it.
 - Known limitation, not yet measured: decorative first letters can be extracted on their own line, which splits a word.
 - The "Copyright page" bookmark sits under book 7, so that page is indexed too.

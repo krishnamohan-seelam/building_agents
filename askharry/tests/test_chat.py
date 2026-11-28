@@ -1,8 +1,10 @@
+import pytest
 from langchain_core.documents import Document
 from langchain_core.language_models import FakeListChatModel
 
 from askharry.chat.generation import LlmAnswerGenerator, format_context
 from askharry.chat.graph import NOT_FOUND, build_graph
+from askharry.chat.retrieval import ChromaRetriever
 
 
 class FakeRetriever:
@@ -27,6 +29,23 @@ DOC = Document(
     page_content="The keeper polished the lamp.",
     metadata={"book": "Book A", "chapter": "Chapter 4 - The Lamp", "page": 51},
 )
+
+
+class FakeStore:
+    def as_retriever(self, **kwargs):
+        self.kwargs = kwargs
+
+
+@pytest.mark.parametrize(
+    "search, expected",
+    [("mmr", {"k": 20, "fetch_k": 80}), ("similarity", {"k": 20})],
+)
+def test_retriever_search_settings(search, expected):
+    store = FakeStore()
+
+    ChromaRetriever(store, top_k=20, search=search)
+
+    assert store.kwargs == {"search_type": search, "search_kwargs": expected}
 
 
 def test_graph_1_edges():

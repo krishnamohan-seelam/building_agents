@@ -8,6 +8,8 @@ from askharry.chat.container import StoreNotReadyError, build_retriever
 from askharry.core.providers import embedding_providers
 from askharry.ingest import __main__ as ingest_main
 from askharry.ingest.container import build_pipeline
+from askharry.ingest.pipeline import EmptyBookError
+from askharry.tests.conftest import make_pdf
 
 
 @pytest.fixture(autouse=True)
@@ -67,6 +69,20 @@ def test_changed_settings_leave_no_stale_chunks(config, fixture_pdf):
     assert pipeline.writer.count() == report.chunks_written > 2
 
 
+def test_pdf_without_chunks_leaves_the_index_untouched(config, fixture_pdf, books_dir):
+    build_pipeline(config).run()
+    manifest = config.paths.chroma_dir / "manifest.json"
+    before = manifest.read_text(encoding="utf-8")
+    make_pdf(books_dir / "scanned.pdf", [""])
+    pipeline = build_pipeline(config)
+
+    with pytest.raises(EmptyBookError, match="scanned.pdf"):
+        pipeline.run()
+
+    assert pipeline.writer.count() == 2
+    assert manifest.read_text(encoding="utf-8") == before
+
+
 def test_retriever_returns_at_most_top_k_with_metadata(config, fixture_pdf):
     build_pipeline(config).run()
     config.retrieval.top_k = 1
@@ -87,6 +103,13 @@ def test_cli_1_ingest_prints_summary(config_path, fixture_pdf, capsys):
 def test_cli_1_ingest_without_pdfs_exits_1(config_path, capsys):
     assert ingest_main.main(["--config", config_path]) == 1
     assert "No PDF files" in capsys.readouterr().out
+
+
+def test_cli_1_ingest_with_an_empty_pdf_exits_1(config_path, books_dir, capsys):
+    make_pdf(books_dir / "scanned.pdf", [""])
+
+    assert ingest_main.main(["--config", config_path]) == 1
+    assert "scanned.pdf" in capsys.readouterr().out
 
 
 def test_cli_2_single_question(config_path, capsys):
