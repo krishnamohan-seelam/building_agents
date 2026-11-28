@@ -3,6 +3,7 @@
 This repository contains various modules and exercises related to building Agentic AI systems, specifically focusing on LangChain and LangGraph.
 
 ## Project Structure
+- `chat_cli/`: A reusable, generic terminal chat interface library for interactive REPL execution of any agent.
 - `smart_query_router/`: A production-ready LangGraph Smart Query Router using OpenAI structured outputs, Tavily web search, and `prompt_helper`.
 - `langchain_agents/`: A library for LangChain agent development, featuring automated code review and generation.
 - `text_to_sql/`: A specialized RAG system for translating natural language to SQL queries.
@@ -38,6 +39,25 @@ This repository contains various modules and exercises related to building Agent
 
 # Install dependencies and the project in editable mode
 pip install -e .
+```
+
+### Usage (Generic Terminal Chat Interface - chat_cli)
+```python
+from chat_cli import ChatInterface, ChatConfig
+
+# 1. Define or import your agent handler (sync or async)
+def my_agent(question: str) -> str:
+    return f"Processed: {question}"
+
+# 2. Configure interface styling
+config = ChatConfig(
+    name="My Agent",
+    description="Conversational agent demonstration",
+)
+
+# 3. Launch the interactive REPL
+if __name__ == "__main__":
+    ChatInterface(handler=my_agent, config=config).run()
 ```
 
 ### Usage (Smart Query Router CLI & Configurable Graph)
