@@ -40,8 +40,10 @@ A running record of decisions and progress. Newest entries go at the bottom.
 
 - The author raised `top_k` to 20. S8 now scores 4 of 4 (one run each; see 05-test.md).
 
+- Drafted the evaluation set in [06-question-set.md](06-question-set.md); answers checked by local text search.
+
 ## Open items
 
-- Evaluate chunk size and `top_k` on a larger question set (20 to 30 questions).
+- Review the draft question set, then evaluate chunk size and `top_k` with it.
 - Known limitation, not yet measured: decorative first letters can be extracted on their own line, which splits a word.
 - The "Copyright page" bookmark sits under book 7, so that page is indexed too.

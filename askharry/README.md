@@ -31,4 +31,4 @@ pytest askharry/tests -q      # no API key needed
 ## Docs
 
 [log](docs/00-log.md) · [plan](docs/01-plan.md) · [design](docs/02-design.md) ·
-[spec](docs/03-spec.md) · [tests](docs/05-test.md)
+[spec](docs/03-spec.md) · [tests](docs/05-test.md) · [question set](docs/06-question-set.md)
