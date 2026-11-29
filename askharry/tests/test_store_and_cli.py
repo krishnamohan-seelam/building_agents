@@ -6,7 +6,7 @@ import yaml
 from langchain_core.language_models import FakeListChatModel
 from rich.console import Console
 
-from askharry.chat import __main__ as chat_cli_main
+from askharry.chat import __main__ as askharry_chat_main
 from askharry.chat.container import StoreNotReadyError, build_retriever
 from askharry.core.providers import chat_providers, embedding_providers
 from askharry.ingest import __main__ as ingest_main
@@ -164,8 +164,8 @@ def test_cli_2_single_question(config_path, capsys):
         def invoke(self, state):
             return {**state, "context": [], "answer": "stub answer"}
 
-    with patch.object(chat_cli_main, "build_app", return_value=StubGraph()):
-        code = chat_cli_main.main(["--config", config_path, "--question", "hi"])
+    with patch.object(askharry_chat_main, "build_app", return_value=StubGraph()):
+        code = askharry_chat_main.main(["--config", config_path, "--question", "hi"])
 
     assert code == 0
     assert "stub answer" in capsys.readouterr().out
@@ -177,10 +177,10 @@ def test_cli_2_without_question_opens_the_repl(config_path, capsys):
             return {**state, "context": [], "answer": f"reply to {state['question']}"}
 
     with (
-        patch.object(chat_cli_main, "build_app", return_value=StubGraph()),
+        patch.object(askharry_chat_main, "build_app", return_value=StubGraph()),
         patch.object(Console, "input", side_effect=["who?", "exit"]) as prompt,
     ):
-        code = chat_cli_main.main(["--config", config_path])
+        code = askharry_chat_main.main(["--config", config_path])
 
     assert code == 0
     assert prompt.call_count == 2
@@ -200,12 +200,12 @@ def test_cfg_3_api_key_never_reaches_output_or_manifest(
 
     assert ingest_main.main(["--config", config_path]) == 0
     with patch.dict(chat_providers._items, {"openai": lambda cfg: model}):
-        assert chat_cli_main.main(["--config", config_path, "--question", "lamp?"]) == 0
+        assert askharry_chat_main.main(["--config", config_path, "--question", "lamp?"]) == 0
         with (
             patch.object(type(fake_embeddings), "embed_query", side_effect=RuntimeError("down")),
             patch.object(Console, "input", side_effect=["lamp?", "exit"]),
         ):
-            assert chat_cli_main.main(["--config", config_path]) == 0
+            assert askharry_chat_main.main(["--config", config_path]) == 0
 
     captured = capsys.readouterr()
     assert "down" in captured.out  # the failure really was reported
@@ -219,5 +219,5 @@ def test_cli_3_missing_store_exits_1(config, config_path, capsys):
         build_retriever(config)
     assert not config.paths.chroma_dir.exists()
 
-    assert chat_cli_main.main(["--config", config_path, "--question", "hi"]) == 1
+    assert askharry_chat_main.main(["--config", config_path, "--question", "hi"]) == 1
     assert "python -m askharry.ingest" in capsys.readouterr().out

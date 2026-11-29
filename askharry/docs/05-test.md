@@ -137,3 +137,17 @@ existing behaviour passed at once, so each behaviour was broken temporarily:
 
 Loader refactor, real PDF with `pymupdf`: a SHA-256 over all chunk text and metadata was identical before
 and after (3,601 pages, 9,077 chunks). `pymupdf4llm` was checked on the fixture PDF only.
+
+## Code review fixes, optional cleanup (2026-11-29, no API calls)
+
+```text
+$ python -m pytest askharry/tests chat_cli/tests -q
+66 passed in 26.54s
+```
+
+These changes should not alter behaviour. The two new tests (a non-book section after a book, and a dictionary
+result without a renderer) passed before and after. Each failed when its behaviour was temporarily broken,
+as did the existing async test when awaitables were not awaited.
+
+Real PDF with `pymupdf`: the SHA-256 over all chunk text and metadata was identical before and after
+(3,601 pages, 9,077 chunks).

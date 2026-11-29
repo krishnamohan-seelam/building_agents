@@ -114,3 +114,16 @@ def test_run_keyboard_interrupt(monkeypatch):
 
     rendered = output.getvalue()
     assert "Goodbye!" in rendered
+
+
+def test_run_dict_without_renderer_shows_the_dict(monkeypatch):
+    inputs = iter(["query", "exit"])
+    monkeypatch.setattr("rich.console.Console.input", lambda self, prompt: next(inputs))
+
+    output = StringIO()
+    console = Console(file=output, color_system=None, width=80)
+
+    cli = ChatInterface(handler=lambda q: {"status": "ok"}, console=console)
+    cli.run()
+
+    assert "{'status': 'ok'}" in output.getvalue()

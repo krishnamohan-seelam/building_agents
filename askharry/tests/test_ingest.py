@@ -6,7 +6,7 @@ from langchain_core.documents import Document
 from askharry.core.metadata import ChunkMetadata, PageMetadata
 from askharry.ingest.chunking import RecursiveChunker
 from askharry.ingest.cleaning import TextCleaner
-from askharry.ingest.loaders import loaders
+from askharry.ingest.loaders import TocPageLabeler, loaders
 from askharry.tests.conftest import BOOK_ONE, BOOK_TWO, make_pdf
 
 
@@ -127,3 +127,12 @@ def test_chunk_3_chunks_never_cross_pages():
 
     for chunk in chunks:
         assert all(w.startswith(f"p{chunk.metadata['page']}w") for w in chunk.page_content.split())
+
+
+def test_load_3_non_book_section_after_a_book_is_skipped():
+    toc = [[1, BOOK_ONE, 1], [2, "Chapter 1 - A", 1], [1, "Extras", 3], [2, "Notes", 4]]
+    labeler = TocPageLabeler(toc, fallback_title="file")
+
+    assert labeler.label(2) == {"book": BOOK_ONE, "book_no": 1, "chapter": "Chapter 1 - A"}
+    assert labeler.label(3) is None
+    assert labeler.label(4) is None

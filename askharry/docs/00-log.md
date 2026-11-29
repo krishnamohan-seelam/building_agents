@@ -65,6 +65,17 @@ A running record of decisions and progress. Newest entries go at the bottom.
   unchanged.
 - A skipped ingest now prints the four S7.1 lines, with zero counts for that run.
 
+## 2026-11-29: Code review fixes, optional cleanup
+
+- `TocPageLabeler` stores `BookLabels` (or nothing, outside a book) instead of a four-part tuple.
+- `chat_cli`: removed a redundant async check and a repeated rendering call. The askharry test alias
+  `chat_cli_main` is now `askharry_chat_main`.
+- Left as they are:
+  - The chat CLI imports `source_label` from `chat.generation`. It is a plain function used only within `chat/`.
+  - Tests patch the registry's private `_items`. The alternative is app code that only tests would use.
+  - `TocPdfLoader` creates its own `TocPageAssembler`, an internal helper with one implementation.
+  - `chat_cli/` has no README or requirements file. The repo rule describes examples, and this is a library.
+
 ## Open items
 
 - The saved index predates the hyphen fix. A normal ingest skips it, so it needs `--rebuild` (a paid API call).

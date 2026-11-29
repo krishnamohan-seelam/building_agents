@@ -42,9 +42,6 @@ class ChatInterface:
 
     def _invoke_handler(self, question: str) -> Union[str, dict[str, Any]]:
         """Invoke the handler, handling both sync and async functions."""
-        if inspect.iscoroutinefunction(self.handler):
-            return asyncio.run(self.handler(question))
-
         result = self.handler(question)
         if inspect.isawaitable(result):
             return asyncio.run(result)
@@ -60,11 +57,8 @@ class ChatInterface:
 
     def _render_output(self, result: Union[str, dict[str, Any]]) -> None:
         """Render handler output depending on type (str vs dict) and config."""
-        if isinstance(result, dict):
-            if self.config.response_renderer:
-                self.config.response_renderer(result, self.console)
-            else:
-                render_response(str(result), self.config, self.console)
+        if isinstance(result, dict) and self.config.response_renderer:
+            self.config.response_renderer(result, self.console)
         else:
             render_response(str(result), self.config, self.console)
 
