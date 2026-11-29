@@ -2,10 +2,12 @@
 
 import logging
 from pathlib import Path
+from typing import Callable
 
 import pymupdf
 from langchain_core.documents import Document
 
+from askharry.core.metadata import BookLabels, PageMetadata
 from askharry.core.registry import Registry
 
 logger = logging.getLogger(__name__)
@@ -35,7 +37,7 @@ class TocPageLabeler:
             elif level == 2 and book:
                 self._labels.append((page, book, book_no, title))
 
-    def label(self, page: int) -> dict | None:
+    def label(self, page: int) -> BookLabels | None:
         """Return the page's labels, or None when it is outside every book."""
         if not self._has_books:  # no bookmarks, or none that names a book
             return {"book": self._fallback, "book_no": 0, "chapter": ""}
@@ -66,37 +68,45 @@ class TocPageAssembler:
             if len(text.strip()) < max(self.min_page_chars, 1):
                 dropped += 1
                 continue
-            metadata = {"source": path.name, **labels, "page": page}
-            docs.append(Document(page_content=text, metadata=metadata))
+            metadata: PageMetadata = {"source": path.name, **labels, "page": page}
+            docs.append(Document(page_content=text, metadata=dict(metadata)))
 
         if dropped:
             logger.warning("%s: dropped %d near-empty pages", path.name, dropped)
         return docs, dropped
 
 
-@loaders.register("pymupdf")
-class PyMuPdfTocLoader:
-    def __init__(self, min_page_chars: int = 20) -> None:
+class TocPdfLoader:
+    """Loads a PDF with any function that returns one text per page."""
+
+    def __init__(self, extract_texts: Callable[[Path], list[str]], min_page_chars: int) -> None:
+        self._extract_texts = extract_texts
         self._assembler = TocPageAssembler(min_page_chars)
         self.dropped_pages = 0
 
     def load(self, path: Path) -> list[Document]:
-        from langchain_community.document_loaders import PyMuPDFLoader
-
-        texts = [d.page_content for d in PyMuPDFLoader(str(path), mode="page").load()]
+        texts = self._extract_texts(path)
         docs, self.dropped_pages = self._assembler.assemble(Path(path), texts)
         return docs
+
+
+def _pymupdf_texts(path: Path) -> list[str]:
+    from langchain_community.document_loaders import PyMuPDFLoader
+
+    return [d.page_content for d in PyMuPDFLoader(str(path), mode="page").load()]
+
+
+def _pymupdf4llm_texts(path: Path) -> list[str]:
+    import pymupdf4llm
+
+    return [c["text"] for c in pymupdf4llm.to_markdown(str(path), page_chunks=True)]
+
+
+@loaders.register("pymupdf")
+def pymupdf_loader(min_page_chars: int = 20) -> TocPdfLoader:
+    return TocPdfLoader(_pymupdf_texts, min_page_chars)
 
 
 @loaders.register("pymupdf4llm")
-class PyMuPdf4LlmLoader:
-    def __init__(self, min_page_chars: int = 20) -> None:
-        self._assembler = TocPageAssembler(min_page_chars)
-        self.dropped_pages = 0
-
-    def load(self, path: Path) -> list[Document]:
-        import pymupdf4llm
-
-        texts = [c["text"] for c in pymupdf4llm.to_markdown(str(path), page_chunks=True)]
-        docs, self.dropped_pages = self._assembler.assemble(Path(path), texts)
-        return docs
+def pymupdf4llm_loader(min_page_chars: int = 20) -> TocPdfLoader:
+    return TocPdfLoader(_pymupdf4llm_texts, min_page_chars)

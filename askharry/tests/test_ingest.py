@@ -3,6 +3,7 @@ import hashlib
 import pytest
 from langchain_core.documents import Document
 
+from askharry.core.metadata import ChunkMetadata, PageMetadata
 from askharry.ingest.chunking import RecursiveChunker
 from askharry.ingest.cleaning import TextCleaner
 from askharry.ingest.loaders import loaders
@@ -33,6 +34,10 @@ def test_load_2_metadata_contract(loader, fixture_pdf):
         "page": 2,
     }
     assert (second.metadata["book"], second.metadata["book_no"]) == (BOOK_TWO, 2)
+    for doc in (first, second):
+        assert set(doc.metadata) == PageMetadata.__required_keys__
+    for chunk in RecursiveChunker(chunk_size=200, chunk_overlap=50).split([first, second]):
+        assert set(chunk.metadata) == ChunkMetadata.__required_keys__
 
 
 def test_load_3_front_matter_is_skipped(loader, fixture_pdf):

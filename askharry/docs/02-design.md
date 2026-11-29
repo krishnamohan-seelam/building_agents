@@ -30,7 +30,7 @@ flowchart TB
     subgraph INGEST["Ingest: offline, run once"]
         direction TB
         PDF[/"harrypotter_collection.pdf"/]
-        LOAD["DocumentLoader<br/>PyMuPdfTocLoader"]
+        LOAD["DocumentLoader<br/>TocPdfLoader"]
         CLEAN["TextCleaner"]
         CHUNK["Chunker<br/>RecursiveChunker"]
         WRITE["VectorStoreWriter<br/>ChromaWriter"]
@@ -82,7 +82,7 @@ flowchart TB
 4. **Both programs use the same embedding model**, so question vectors and chunk vectors can be compared.
 
 The two programs share only two things: the config file and the Chroma collection on disk,
-including its **metadata contract** (see the spec). Neither program imports the other's code.
+including its **metadata contract** (see the spec; typed in `core/metadata.py`). Neither program imports the other's code.
 
 ## Package layout
 
@@ -94,9 +94,10 @@ askharry/
 │   ├── config.py            # pydantic models + load_config(path)
 │   ├── registry.py          # Registry[T]: name -> factory  (OCP)
 │   ├── protocols.py         # small Protocols                (ISP, DIP)
+│   ├── metadata.py          # PageMetadata, ChunkMetadata: the keys ingest writes and chat reads
 │   └── providers.py         # embeddings + chat model factories (OpenAI registered)
 ├── ingest/
-│   ├── loaders.py           # TocPageLabeler, TocPageAssembler, PyMuPdfTocLoader ("pymupdf"), PyMuPdf4LlmLoader
+│   ├── loaders.py           # TocPageLabeler, TocPageAssembler, TocPdfLoader ("pymupdf", "pymupdf4llm")
 │   ├── cleaning.py          # TextCleaner
 │   ├── chunking.py          # RecursiveChunker
 │   ├── store.py             # ChromaWriter
@@ -116,7 +117,7 @@ askharry/
 ## SOLID, principle by principle
 
 ### SRP: one reason to change per class
-- `PyMuPdfTocLoader` changes only if the way we read PDFs changes.
+- `TocPdfLoader` changes only if the loading steps change. How text is extracted is a function passed to it.
 - `TextCleaner` changes only if the normalisation rules change.
 - `RecursiveChunker` changes only if the splitting strategy changes.
 - `ChromaWriter` changes only if the storage changes.
@@ -127,7 +128,8 @@ askharry/
 loaders: Registry[DocumentLoader] = Registry("loader")
 
 @loaders.register("pymupdf")
-class PyMuPdfTocLoader: ...
+def pymupdf_loader(min_page_chars: int = 20) -> TocPdfLoader:
+    return TocPdfLoader(_pymupdf_texts, min_page_chars)
 ```
 `config.yaml: ingest.loader: pymupdf4llm` switches the implementation. Adding Anthropic or Ollama
 embeddings later means one new registered factory in `providers.py` and no edits to existing code.
@@ -136,7 +138,7 @@ embeddings later means one new registered factory in `providers.py` and no edits
 Every `DocumentLoader.load(path) -> list[Document]` must return non-empty `page_content` and the
 metadata keys `source, book, book_no, chapter, page`. One shared contract test runs
 against **every** registered loader (`pytest.mark.parametrize` over `loaders.names()`), so any
-subclass or alternative that breaks the promise fails CI. We use composition and Protocols rather
+alternative that breaks the promise fails CI. We use composition and Protocols rather
 than an inheritance tree, so there is no base class whose behaviour a subclass can silently break.
 
 ### ISP: interfaces shaped by their clients

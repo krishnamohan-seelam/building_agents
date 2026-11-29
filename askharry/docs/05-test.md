@@ -117,3 +117,23 @@ MMR on a temporary Chroma store with 200 fake passages and fake embeddings:
 | 30 | 30 | 22 |
 
 This shows that MMR now makes its own selection. It says nothing about answer quality.
+
+## Code review fixes, second group (2026-11-28, no API calls)
+
+```text
+$ python -m pytest askharry/tests chat_cli/tests -q
+64 passed in 13.70s
+```
+
+The S7.1 skipped-run test and the metadata key checks failed before their code changes. The tests for
+existing behaviour passed at once, so each behaviour was broken temporarily:
+
+| Break | Tests that failed |
+| --- | --- |
+| The index is always treated as current | the four re-index tests (T-store-4) |
+| `batch_size` counts as an input | the `batch_size` test (T-store-4) |
+| The REPL never starts | the REPL test (T-cli-2) |
+| Ingest prints the API key | the key test (T-cfg-3) |
+
+Loader refactor, real PDF with `pymupdf`: a SHA-256 over all chunk text and metadata was identical before
+and after (3,601 pages, 9,077 chunks). `pymupdf4llm` was checked on the fixture PDF only.

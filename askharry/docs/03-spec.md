@@ -38,11 +38,12 @@ prompts:
 - S1.2 Relative paths resolve against the repo root, not the CWD. [T-cfg-2]
 - S1.3 An unregistered `loader` or `provider` raises an error that lists the valid names. [T-reg-1]
 - S1.4 `OPENAI_API_KEY` comes from `.env`/environment only, is never in config, and is never logged. [T-cfg-3]
+  (The test runs askharry with fake providers, so it does not cover what the OpenAI library logs.)
 
 ## S2. Loader contract (applies to every registered loader)
 
 - S2.1 Returns one `Document` per non-empty page within a book. [T-load-1]
-- S2.2 Metadata, all required:
+- S2.2 Metadata, all required (typed as `PageMetadata` in `core/metadata.py`; S4.2 adds `ChunkMetadata`):
   | key | type | example |
   | --- | --- | --- |
   | `source` | str | `harrypotter_collection.pdf` |
@@ -74,7 +75,7 @@ prompts:
 - S5.2 A second run with unchanged inputs makes **0 embedding calls**. [T-store-2]
 - S5.3 `--rebuild` clears the collection first. [T-store-3]
 - S5.4 Changed inputs (PDFs, ingest settings other than `batch_size`, collection, embedding model) re-index
-  from an empty collection, leaving no stale chunks.
+  from an empty collection, leaving no stale chunks. A change to `batch_size` alone does not re-index. [T-store-4]
 - S5.5 If any PDF yields no chunks, ingest stops with an error that names it, and leaves the collection and
   manifest unchanged. [T-store-5]
 
@@ -99,6 +100,8 @@ prompts:
 - S7.1 `python -m askharry.ingest [--config PATH] [--rebuild]` prints pages loaded, pages dropped,
   chunks written and time taken, and exits 0. Exits 1 with a clear message if `books_dir` contains no PDFs,
   or in the case in S5.5. [T-cli-1]
+  A skipped run (S5.2) says that nothing changed, then prints the same four lines. They describe this run,
+  so the three counts are 0. [T-cli-1]
 - S7.2 `python -m askharry.chat` opens the `chat_cli` REPL; `--question "..."` answers once and exits. [T-cli-2]
 - S7.3 Chat exits 1 with "run `python -m askharry.ingest` first" if the collection is missing or empty. [T-cli-3]
 

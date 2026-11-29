@@ -55,6 +55,16 @@ A running record of decisions and progress. Newest entries go at the bottom.
 - `book_no` is now defined as the position within its PDF (spec only). Nothing uses it outside the loader,
   and numbering across files would need a title list or reliance on file order.
 
+## 2026-11-28: Code review fixes, second group
+
+- Tests added for S5.4 (now T-store-4), S7.2 (the REPL) and S1.4. The S1.4 test covers askharry's own code only.
+  These cover existing behaviour, so each was checked by breaking that behaviour and seeing it fail.
+- Metadata keys are now `TypedDict`s in `core/metadata.py`. They check nothing at run time, and no type checker
+  is set up. The loader contract test compares the real keys with them.
+- The two loader classes became one `TocPdfLoader` that takes a text extraction function. Registry names are
+  unchanged.
+- A skipped ingest now prints the four S7.1 lines, with zero counts for that run.
+
 ## Open items
 
 - The saved index predates the hyphen fix. A normal ingest skips it, so it needs `--rebuild` (a paid API call).

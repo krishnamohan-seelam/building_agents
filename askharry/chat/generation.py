@@ -1,13 +1,16 @@
 """Turns a question and retrieved chunks into a cited answer."""
 
 import re
+from typing import cast
 
 from langchain_core.documents import Document
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 
+from askharry.core.metadata import PageMetadata
 
-def source_label(metadata: dict) -> str:
+
+def source_label(metadata: PageMetadata) -> str:
     chapter = metadata.get("chapter", "")
     number = re.match(r"Chapter (\d+)", chapter)
     parts = [
@@ -19,7 +22,9 @@ def source_label(metadata: dict) -> str:
 
 
 def format_context(docs: list[Document]) -> str:
-    return "\n\n".join(f"{source_label(d.metadata)}\n{d.page_content}" for d in docs)
+    return "\n\n".join(
+        f"{source_label(cast(PageMetadata, d.metadata))}\n{d.page_content}" for d in docs
+    )
 
 
 class LlmAnswerGenerator:

@@ -2,6 +2,7 @@
 
 import argparse
 import sys
+from typing import cast
 
 from dotenv import load_dotenv
 from rich.console import Console
@@ -13,12 +14,15 @@ from askharry.chat.container import StoreNotReadyError, build_app
 from askharry.chat.generation import source_label
 from askharry.core.certificates import use_system_certificates
 from askharry.core.config import DEFAULT_CONFIG, load_config
+from askharry.core.metadata import PageMetadata
 from chat_cli import ChatConfig, ChatInterface
 
 
 def render_result(result: dict, console: Console) -> None:
     console.print(Panel(Markdown(result["answer"]), title="askharry", border_style="green"))
-    sources = dict.fromkeys(source_label(d.metadata) for d in result.get("context", []))
+    sources = dict.fromkeys(
+        source_label(cast(PageMetadata, d.metadata)) for d in result.get("context", [])
+    )
     if sources:
         # Text, not str: Rich would read the [..] labels as markup and hide them.
         console.print(Text("Retrieved from:\n" + "\n".join(sources), style="dim"))

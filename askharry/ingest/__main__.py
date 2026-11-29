@@ -26,9 +26,8 @@ def main(argv: list[str] | None = None) -> int:
         print(error)
         return 1
 
-    if report.skipped:
+    if report.skipped:  # the counts below are for this run, so they are all 0
         print("Nothing changed since the last run; skipped. Use --rebuild to force it.")
-        return 0
 
     print(f"Pages loaded: {report.pages_loaded}")
     print(f"Pages dropped: {report.pages_dropped}")

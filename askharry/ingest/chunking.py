@@ -1,9 +1,12 @@
 """Splits each page on its own, so every chunk cites exactly one page."""
 
 import hashlib
+from typing import cast
 
 from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
+
+from askharry.core.metadata import ChunkMetadata, PageMetadata
 
 
 class RecursiveChunker:
@@ -15,12 +18,13 @@ class RecursiveChunker:
     def split(self, docs: list[Document]) -> list[Document]:
         chunks = []
         for doc in docs:
+            page = cast(PageMetadata, doc.metadata)
             for index, text in enumerate(self._splitter.split_text(doc.page_content)):
-                key = f"{doc.metadata['source']}|{doc.metadata['page']}|{index}"
-                metadata = {
-                    **doc.metadata,
+                key = f"{page['source']}|{page['page']}|{index}"
+                metadata: ChunkMetadata = {
+                    **page,
                     "chunk_index": index,
                     "id": hashlib.sha1(key.encode()).hexdigest(),
                 }
-                chunks.append(Document(page_content=text, metadata=metadata))
+                chunks.append(Document(page_content=text, metadata=dict(metadata)))
         return chunks
