@@ -88,6 +88,13 @@ A running record of decisions and progress. Newest entries go at the bottom.
 - Fixed the YAML header of `.claude/agents/code-improver.md`.
 - Kept: the hyphen and `book_no` rules. Left as they are: the three minor code smells.
 
+## 2026-11-29: Test cleanup
+
+- Test helpers moved from `conftest.py` to `tests/helpers.py`, so `conftest.py` holds only fixtures.
+- Removed `test_load_3_front_matter_is_skipped`; T-load-1 already excludes the front matter page.
+- Merged three overlapping T-load-4 tests into one. The no-warning check for a valid book moved to T-load-1.
+- Found, not fixed: a normal ingest crashes if `manifest.json` is not valid JSON. `--rebuild` does not read it.
+
 ## Open items
 
 - The saved index predates the hyphen fix. A normal ingest skips it, so it needs `--rebuild` (a paid API call).

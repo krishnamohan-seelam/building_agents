@@ -164,3 +164,20 @@ Before the code changes, the unreadable-PDF CLI test failed and `test_ingest.py`
 was temporarily left out of the saved settings.
 
 Real PDF with `pymupdf`: the SHA-256 over all chunk text and metadata is unchanged (3,601 pages, 9,077 chunks).
+
+## Test cleanup (2026-11-29, no API calls)
+
+```text
+$ python -m pytest askharry/tests chat_cli/tests -q
+69 passed
+```
+
+There were 77 tests before. No application code changed. Each break below was temporary:
+
+| Break | Retained tests that failed |
+| --- | --- |
+| Front matter is kept | T-load-1, both loaders (also checked before the removal) |
+| Wrong fallback `book_no` | T-load-4 |
+| Warning never logged | T-load-4 |
+| Warning for a PDF without bookmarks | T-load-4 |
+| Warning for a valid book | T-load-1 |

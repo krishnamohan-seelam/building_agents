@@ -12,7 +12,7 @@ from askharry.core.providers import chat_providers, embedding_providers
 from askharry.ingest import __main__ as ingest_main
 from askharry.ingest.container import build_pipeline
 from askharry.ingest.pipeline import EmptyBookError
-from askharry.tests.conftest import BOOK_ONE, make_pdf
+from askharry.tests.helpers import BOOK_ONE, make_pdf
 
 
 @pytest.fixture(autouse=True)

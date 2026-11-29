@@ -8,7 +8,7 @@ from askharry.core.protocols import UnreadableBookError
 from askharry.ingest.chunking import RecursiveChunker
 from askharry.ingest.cleaning import TextCleaner
 from askharry.ingest.loaders import TocPageLabeler, loaders
-from askharry.tests.conftest import BOOK_ONE, BOOK_TWO, make_pdf
+from askharry.tests.helpers import BOOK_ONE, BOOK_TWO, make_pdf
 
 
 @pytest.fixture(params=loaders.names())
@@ -16,12 +16,13 @@ def loader(request):
     return loaders.get(request.param)(min_page_chars=20)
 
 
-def test_load_1_one_document_per_non_empty_book_page(loader, fixture_pdf):
+def test_load_1_one_document_per_non_empty_book_page(loader, fixture_pdf, caplog):
     docs = loader.load(fixture_pdf)
 
     assert [d.metadata["page"] for d in docs] == [2, 4]
     assert all(d.page_content.strip() for d in docs)
     assert loader.dropped_pages == 1
+    assert "no bookmark counts as a book" not in caplog.text
 
 
 def test_load_2_metadata_contract(loader, fixture_pdf):
@@ -41,37 +42,25 @@ def test_load_2_metadata_contract(loader, fixture_pdf):
         assert set(chunk.metadata) == ChunkMetadata.__required_keys__
 
 
-def test_load_3_front_matter_is_skipped(loader, fixture_pdf):
-    assert not any("Title page" in d.page_content for d in loader.load(fixture_pdf))
-
-
-def test_load_4_bookmarks_without_any_book(loader, books_dir):
-    pages = ["A first invented page with enough words to be kept."]
-    path = make_pdf(books_dir / "other.pdf", pages, [[1, "Chapter 1", 1]])
-
-    (doc,) = loader.load(path)
-
-    assert doc.metadata == {
-        "source": "other.pdf",
-        "book": "other",
-        "book_no": 0,
-        "chapter": "",
-        "page": 1,
-    }
-
-
-def test_load_4_pdf_without_bookmarks(loader, books_dir):
-    path = make_pdf(books_dir / "plain.pdf", ["A plain page with enough words to be kept."])
+@pytest.mark.parametrize(
+    "toc, warns",
+    [([[1, "Chapter 1", 1]], True), (None, False)],
+    ids=["no-book-bookmark", "no-bookmarks"],
+)
+def test_load_4_pdf_without_a_book_loads_under_the_filename(loader, books_dir, caplog, toc, warns):
+    text = "An invented page about a quiet orchard behind the old mill."
+    path = make_pdf(books_dir / "orchard.pdf", [text], toc)
 
     (doc,) = loader.load(path)
 
     assert doc.metadata == {
-        "source": "plain.pdf",
-        "book": "plain",
+        "source": "orchard.pdf",
+        "book": "orchard",
         "book_no": 0,
         "chapter": "",
         "page": 1,
     }
+    assert ("orchard.pdf: no bookmark counts as a book" in caplog.text) is warns
 
 
 def test_clean_1_normalises_quotes_whitespace_and_hyphens():
@@ -146,17 +135,3 @@ def test_load_5_unreadable_pdf_is_named(loader, books_dir, content):
 
     with pytest.raises(UnreadableBookError, match="broken.pdf"):
         loader.load(path)
-
-
-@pytest.mark.parametrize(
-    "toc, warns",
-    [([[1, "Chapter 1", 1]], True), (None, False), ([[1, BOOK_ONE, 1]], False)],
-    ids=["no-book-bookmark", "no-bookmarks", "book-bookmark"],
-)
-def test_load_4_warns_when_no_bookmark_counts_as_a_book(loader, books_dir, caplog, toc, warns):
-    text = "An invented page about a quiet orchard behind the old mill."
-    path = make_pdf(books_dir / "orchard.pdf", [text], toc)
-
-    assert len(loader.load(path)) == 1
-
-    assert ("orchard.pdf: no bookmark counts as a book" in caplog.text) is warns
