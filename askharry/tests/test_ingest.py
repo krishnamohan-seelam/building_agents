@@ -4,6 +4,7 @@ import pytest
 from langchain_core.documents import Document
 
 from askharry.core.metadata import ChunkMetadata, PageMetadata
+from askharry.core.protocols import UnreadableBookError
 from askharry.ingest.chunking import RecursiveChunker
 from askharry.ingest.cleaning import TextCleaner
 from askharry.ingest.loaders import TocPageLabeler, loaders
@@ -136,3 +137,26 @@ def test_load_3_non_book_section_after_a_book_is_skipped():
     assert labeler.label(2) == {"book": BOOK_ONE, "book_no": 1, "chapter": "Chapter 1 - A"}
     assert labeler.label(3) is None
     assert labeler.label(4) is None
+
+
+@pytest.mark.parametrize("content", [b"", b"not a pdf at all"], ids=["empty", "junk"])
+def test_load_5_unreadable_pdf_is_named(loader, books_dir, content):
+    path = books_dir / "broken.pdf"
+    path.write_bytes(content)
+
+    with pytest.raises(UnreadableBookError, match="broken.pdf"):
+        loader.load(path)
+
+
+@pytest.mark.parametrize(
+    "toc, warns",
+    [([[1, "Chapter 1", 1]], True), (None, False), ([[1, BOOK_ONE, 1]], False)],
+    ids=["no-book-bookmark", "no-bookmarks", "book-bookmark"],
+)
+def test_load_4_warns_when_no_bookmark_counts_as_a_book(loader, books_dir, caplog, toc, warns):
+    text = "An invented page about a quiet orchard behind the old mill."
+    path = make_pdf(books_dir / "orchard.pdf", [text], toc)
+
+    assert len(loader.load(path)) == 1
+
+    assert ("orchard.pdf: no bookmark counts as a book" in caplog.text) is warns

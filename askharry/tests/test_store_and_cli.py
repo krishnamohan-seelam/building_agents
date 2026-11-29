@@ -65,15 +65,11 @@ def change_pdf(config, pdf):
     make_pdf(pdf, ["A replacement page about a green kettle on the stove."], toc)
 
 
-def change_collection(config, pdf):
-    config.vectorstore.collection = "other_books"
-
-
 def change_embedding_model(config, pdf):
     config.embeddings.model = "another-model"
 
 
-@pytest.mark.parametrize("change", [change_pdf, change_collection, change_embedding_model])
+@pytest.mark.parametrize("change", [change_pdf, change_embedding_model])
 def test_store_4_changed_inputs_reindex(config, fixture_pdf, change):
     build_pipeline(config).run()
     change(config, fixture_pdf)
@@ -83,6 +79,16 @@ def test_store_4_changed_inputs_reindex(config, fixture_pdf, change):
 
     assert not report.skipped
     assert pipeline.writer.count() == report.chunks_written > 0
+
+
+def test_store_4_changed_collection_reindexes(config, fixture_pdf):
+    other = config.model_copy(deep=True)
+    other.vectorstore.collection = "other_books"
+    build_pipeline(other).run()
+    build_pipeline(config).run()  # the manifest now refers to the first collection
+
+    assert build_pipeline(other).writer.count() == 2  # so the count alone looks current
+    assert not build_pipeline(other).run().skipped
 
 
 def test_store_4_batch_size_alone_does_not_reindex(config, fixture_pdf):
@@ -104,7 +110,7 @@ def test_store_4_changed_settings_leave_no_stale_chunks(config, fixture_pdf):
     assert pipeline.writer.count() == report.chunks_written > 2
 
 
-def test_pdf_without_chunks_leaves_the_index_untouched(config, fixture_pdf, books_dir):
+def test_store_5_pdf_without_chunks_leaves_the_index_untouched(config, fixture_pdf, books_dir):
     build_pipeline(config).run()
     manifest = config.paths.chroma_dir / "manifest.json"
     before = manifest.read_text(encoding="utf-8")
@@ -157,6 +163,24 @@ def test_cli_1_ingest_with_an_empty_pdf_exits_1(config_path, books_dir, capsys):
 
     assert ingest_main.main(["--config", config_path]) == 1
     assert "scanned.pdf" in capsys.readouterr().out
+
+
+def test_cli_1_ingest_with_an_unreadable_pdf_exits_1(
+    config, config_path, fixture_pdf, books_dir, capsys
+):
+    assert ingest_main.main(["--config", config_path]) == 0
+    manifest = config.paths.chroma_dir / "manifest.json"
+    before = manifest.read_text(encoding="utf-8")
+    (books_dir / "broken.pdf").write_bytes(b"not a pdf at all")
+    capsys.readouterr()
+
+    assert ingest_main.main(["--config", config_path]) == 1
+
+    output = capsys.readouterr().out
+    assert "broken.pdf" in output
+    assert "The index was not changed" in output
+    assert manifest.read_text(encoding="utf-8") == before
+    assert build_pipeline(config).writer.count() == 2
 
 
 def test_cli_2_single_question(config_path, capsys):

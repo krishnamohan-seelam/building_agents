@@ -8,6 +8,7 @@ from dotenv import load_dotenv
 
 from askharry.core.certificates import use_system_certificates
 from askharry.core.config import DEFAULT_CONFIG, load_config
+from askharry.core.protocols import UnreadableBookError
 from askharry.ingest.container import build_pipeline
 from askharry.ingest.pipeline import EmptyBookError, NoBooksError
 
@@ -24,6 +25,9 @@ def main(argv: list[str] | None = None) -> int:
         report = build_pipeline(load_config(args.config)).run(rebuild=args.rebuild)
     except (NoBooksError, EmptyBookError) as error:
         print(error)
+        return 1
+    except UnreadableBookError as error:  # raised while loading, before any index change
+        print(f"{error} The index was not changed.")
         return 1
 
     if report.skipped:  # the counts below are for this run, so they are all 0

@@ -76,6 +76,18 @@ A running record of decisions and progress. Newest entries go at the bottom.
   - `TocPdfLoader` creates its own `TocPageAssembler`, an internal helper with one implementation.
   - `chat_cli/` has no README or requirements file. The repo rule describes examples, and this is a library.
 
+## 2026-11-29: Fixes from the second code review
+
+- An empty or invalid PDF crashed ingest with a traceback. Loaders now raise `UnreadableBookError`, and ingest
+  names the file and exits 1. Password-protected PDFs were not tested.
+- A PDF with bookmarks but no book bookmark now logs a warning. A PDF where only some bookmarks match still
+  skips the others without one.
+- The collection-change test could pass even if the collection name were ignored. It now switches back to a
+  collection whose chunk count already matches.
+- Two tests were renamed to carry `T-ret-1` and `T-store-5`.
+- Fixed the YAML header of `.claude/agents/code-improver.md`.
+- Kept: the hyphen and `book_no` rules. Left as they are: the three minor code smells.
+
 ## Open items
 
 - The saved index predates the hyphen fix. A normal ingest skips it, so it needs `--rebuild` (a paid API call).

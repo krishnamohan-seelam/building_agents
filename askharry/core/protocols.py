@@ -6,6 +6,10 @@ from typing import Protocol
 from langchain_core.documents import Document
 
 
+class UnreadableBookError(Exception):
+    """A loader could not open a file as a PDF."""
+
+
 class DocumentLoader(Protocol):
     dropped_pages: int  # pages dropped by the most recent load()
 

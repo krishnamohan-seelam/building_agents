@@ -151,3 +151,16 @@ as did the existing async test when awaitables were not awaited.
 
 Real PDF with `pymupdf`: the SHA-256 over all chunk text and metadata was identical before and after
 (3,601 pages, 9,077 chunks).
+
+## Second code review fixes (2026-11-29, no API calls)
+
+```text
+$ python -m pytest askharry/tests chat_cli/tests -q
+77 passed in 37.61s
+```
+
+Before the code changes, the unreadable-PDF CLI test failed and `test_ingest.py` could not import
+`UnreadableBookError`. The new collection test covers existing behaviour: it failed when the collection name
+was temporarily left out of the saved settings.
+
+Real PDF with `pymupdf`: the SHA-256 over all chunk text and metadata is unchanged (3,601 pages, 9,077 chunks).

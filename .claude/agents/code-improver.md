@@ -1,7 +1,7 @@
 ---
 name: code-improver
 description: Scans files and suggests improvements for readability,
-performance, and best practices
+  performance, and best practices
 tools: Read, Grep, Glob
 model: opus
 ---

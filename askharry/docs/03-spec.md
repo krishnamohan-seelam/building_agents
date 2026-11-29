@@ -57,6 +57,9 @@ prompts:
   (title page, contents) and those under any other level-1 bookmark. [T-load-3]
 - S2.4 A PDF with no bookmarks, or none that counts as a book, still loads every page of at least
   `min_page_chars`: `book` = file stem, `book_no` = 0, `chapter` = "". [T-load-4]
+  If it has bookmarks but none counts as a book, the loader logs a warning that names the file. [T-load-4]
+- S2.5 A file that cannot be opened as a PDF, including an empty file, raises `UnreadableBookError`,
+  which names it. [T-load-5]
 
 ## S3. Cleaning
 - S3.1 `“ ” ‘ ’ …` become `" " ' ' ...`; runs of whitespace collapse. A line break after a hyphen is removed
@@ -76,8 +79,8 @@ prompts:
 - S5.3 `--rebuild` clears the collection first. [T-store-3]
 - S5.4 Changed inputs (PDFs, ingest settings other than `batch_size`, collection, embedding model) re-index
   from an empty collection, leaving no stale chunks. A change to `batch_size` alone does not re-index. [T-store-4]
-- S5.5 If any PDF yields no chunks, ingest stops with an error that names it, and leaves the collection and
-  manifest unchanged. [T-store-5]
+- S5.5 If any PDF yields no chunks, or cannot be opened (S2.5), ingest stops with an error that names it, and
+  leaves the collection and manifest unchanged. [T-store-5]
 
 ## S6. Query workflow
 - S6.1 State:

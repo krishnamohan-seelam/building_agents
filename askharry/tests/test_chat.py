@@ -40,7 +40,7 @@ class FakeStore:
     "search, expected",
     [("mmr", {"k": 20, "fetch_k": 80}), ("similarity", {"k": 20})],
 )
-def test_retriever_search_settings(search, expected):
+def test_ret_1_search_settings(search, expected):
     store = FakeStore()
 
     ChromaRetriever(store, top_k=20, search=search)
