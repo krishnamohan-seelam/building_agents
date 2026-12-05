@@ -134,3 +134,7 @@ DBS/
 *.sqlite.*
 # askharry: copyrighted books + generated index
 askharry/data/
+practice/
+*pdf
+*.env
+chroma_db/
